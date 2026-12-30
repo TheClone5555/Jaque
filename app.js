@@ -13,7 +13,7 @@ document.body.insertAdjacentHTML('afterbegin', pieceSprite());
 const root = $('#view'), nav = $('#tabs');
 nav.innerHTML = [['home', 'play', 'Play'], ['games', 'list', 'Games'], ['progress', 'chart', 'Progress']].map(([v, i, t]) => `<button data-go="${v}">${icon(i)}<span>${t}</span></button>`).join('');
 
-const [openings, sample] = await Promise.all(['data/openings.json', 'data/sample.json'].map(u => fetch(u).then(r => r.json()).catch(() => null)));
+const [openings, sample] = await Promise.all(['openings.json', 'sample.json'].map(u => fetch(u).then(r => r.json()).catch(() => null)));
 const ctx = {
   book: openings ? new Book(openings) : null,
   sample: id => (id === 'sample' ? sample : null),

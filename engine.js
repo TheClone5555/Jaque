@@ -36,8 +36,8 @@ const tell = () => listeners.forEach(f => f(engineState));
 
 async function start() {
   const [code, wasm] = await Promise.all([
-    fetch('engine/stockfish.js').then(r => { if (!r.ok) throw new Error('Could not load the engine script'); return r.text(); }),
-    bytesOf('engine/stockfish.wasm', 7295411, p => { engineState.progress = p; tell(); }),
+    fetch('stockfish.js').then(r => { if (!r.ok) throw new Error('Could not load the engine script'); return r.text(); }),
+    bytesOf('stockfish.wasm', 7295411, p => { engineState.progress = p; tell(); }),
   ]);
   const url = URL.createObjectURL(new Blob([PRELUDE, code, '\n}'], { type: 'text/javascript' }));
   const worker = new Worker(url);

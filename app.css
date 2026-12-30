@@ -1,4 +1,4 @@
-@font-face{font-family:Gabarito;src:url(../fonts/gabarito.woff2) format('woff2');font-weight:400 900;font-display:swap}
+@font-face{font-family:Gabarito;src:url(gabarito.woff2) format('woff2');font-weight:400 900;font-display:swap}
 /* Violet is the one hue no move label uses, so every label stays readable on the board. */
 :root{color-scheme:light dark;
   --bg:light-dark(#f7f4fc,#171121);--panel:light-dark(#fff,#241b34);--ink:light-dark(#1d1529,#f4effc);--mute:light-dark(#62567a,#b0a4c6);--line:light-dark(#e0d6f0,#3a2e50);
