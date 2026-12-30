@@ -7,21 +7,21 @@
 
 export const BOTS = [
   { id: 'pip',   level: 1, name: 'Pip',   elo: 200,  depth: 1, fog: 310, slip: 0.18, mateBlind: 0.6,
-    line: 'Just learned how the knight moves. Leaves pieces hanging most games.' },
+    line: ['Just learned how the knight moves. Leaves pieces hanging most games.', 'Apenas aprendió cómo mueve el caballo. Deja piezas colgando en casi todas las partidas.'] },
   { id: 'tilo',  level: 2, name: 'Tilo',  elo: 450,  depth: 1, fog: 200, slip: 0.10, mateBlind: 0.4,
-    line: 'Grabs what is free, then forgets to look at your reply.' },
+    line: ['Grabs what is free, then forgets to look at your reply.', 'Se come todo lo gratis y olvida mirar tu respuesta.'] },
   { id: 'mara',  level: 3, name: 'Mara',  elo: 750,  depth: 2, fog: 165, slip: 0.05, mateBlind: 0.2,
-    line: 'Knows a few openings and spots simple threats. Slips under pressure.' },
+    line: ['Knows a few openings and spots simple threats. Slips under pressure.', 'Conoce algunas aperturas y ve amenazas sencillas. Falla bajo presión.'] },
   { id: 'bruno', level: 4, name: 'Bruno', elo: 1050, depth: 3, fog: 112, slip: 0.03, mateBlind: 0.05,
-    line: 'Solid club beginner. You have to earn the win.' },
+    line: ['Solid club beginner. You have to earn the win.', 'Principiante sólido de club. La victoria hay que ganársela.'] },
   { id: 'vera',  level: 5, name: 'Vera',  elo: 1400, uciElo: 1320, ms: 350,
-    line: 'Punishes loose pieces and sees two-move tactics.' },
+    line: ['Punishes loose pieces and sees two-move tactics.', 'Castiga las piezas sueltas y ve táctica de dos jugadas.'] },
   { id: 'iker',  level: 6, name: 'Iker',  elo: 1800, uciElo: 1800, ms: 500,
-    line: 'Strong club player. Small mistakes start to cost you.' },
+    line: ['Strong club player. Small mistakes start to cost you.', 'Jugador fuerte de club. Los errores pequeños empiezan a costar.'] },
   { id: 'sable', level: 7, name: 'Sable', elo: 2200, uciElo: 2450, ms: 800,
-    line: 'Master strength. Rarely gives you a second chance.' },
+    line: ['Master strength. Rarely gives you a second chance.', 'Fuerza de maestro. Casi nunca da una segunda oportunidad.'] },
   { id: 'atlas', level: 8, name: 'Atlas', elo: 3000, full: true, ms: 1200,
-    line: 'Full-strength Stockfish. Stronger than any human.' },
+    line: ['Full-strength Stockfish. Stronger than any human.', 'Stockfish a plena potencia. Más fuerte que cualquier humano.'] },
 ];
 export const botById = id => BOTS.find(b => b.id === id) || null;
 

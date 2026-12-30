@@ -1,22 +1,25 @@
-// The chessboard: tap or drag to move, animated pieces, arrows, move badges.
+// The chessboard: tap or drag to move, animated pieces, arrows, marks, stars, move badges.
 import { Chess } from './chess.js';
 import { piece } from './pieces.js';
 import { LABELS } from './review.js';
+import { L, pieceName } from './i18n.js';
 
 const FILES = 'abcdefgh';
-const NAMES = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
+const STAR = '<svg viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg>';
+export const load = (fen, loose) => new Chess(fen, loose ? { skipValidation: true } : undefined);
 
 export class Board {
   // onMove({from, to, promotion}) is called for legal moves only; the owner applies them.
-  constructor(host, { onMove, dots = () => true, autoQueen = () => false } = {}) {
-    this.onMove = onMove; this.dots = dots; this.autoQueen = autoQueen;
+  // onTap(square) is called instead when the state says tap: true.
+  constructor(host, { onMove, onTap, dots = () => true, autoQueen = () => false } = {}) {
+    this.onMove = onMove; this.onTap = onTap; this.dots = dots; this.autoQueen = autoQueen;
     this.flipped = false; this.pieces = new Map(); this.sel = null; this.state = {}; this.cursor = 'e2';
-    host.innerHTML = `<div class="board" role="application" tabindex="0" aria-label="Chessboard. Arrow keys move the cursor, Enter picks up and drops a piece.">
-      <div class="squares"></div><div class="marks"></div><div class="men"></div>
+    host.innerHTML = `<div class="board" role="application" tabindex="0" aria-label="${L('Chessboard. Arrow keys move the cursor, Enter picks up and drops a piece.', 'Tablero. Las flechas mueven el cursor, Enter toma y suelta una pieza.')}">
+      <div class="squares"></div><div class="marks"></div><div class="goals"></div><div class="men"></div>
       <svg class="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg><div class="badge" hidden></div><div class="promo" hidden></div>
       <div class="sr" aria-live="polite"></div></div>`;
     this.el = host.firstElementChild;
-    for (const k of ['squares', 'marks', 'men', 'arrows', 'badge', 'promo', 'sr']) this[k] = this.el.querySelector('.' + k);
+    for (const k of ['squares', 'marks', 'goals', 'men', 'arrows', 'badge', 'promo', 'sr']) this[k] = this.el.querySelector('.' + k);
     this.drawSquares();
     this.el.addEventListener('pointerdown', e => this.down(e));
     this.el.addEventListener('pointermove', e => this.moveTo(e));
@@ -38,12 +41,13 @@ export class Board {
     this.squares.innerHTML = h;
   }
 
-  // state: { fen, last:[from,to], movable:'w'|'b'|'both'|null, badge:{sq,label}, arrows:[{from,to,kind}] }
+  // state: { fen, loose, last:[from,to], movable:'w'|'b'|'both'|null, tap, badge:{sq,label}, arrows:[{from,to,kind}],
+  //          marks:[[sq,kind]], stars:[sq] }. loose allows practice boards without kings.
   set(state, { animate = true } = {}) {
     this.cancelDrag();
     this.sel = null; this.promo.hidden = true;
     this.state = { ...state };
-    this.chess = new Chess(state.fen);
+    this.chess = load(state.fen, state.loose);
     this.el.classList.toggle('still', !animate);
     this.syncPieces();
     this.drawMarks(); this.drawArrows(state.arrows || []); this.drawBadge(state.badge);
@@ -55,6 +59,7 @@ export class Board {
     for (const [sq, m] of this.pieces) this.place(m.el, sq);
     this.drawMarks(); this.drawArrows(this.state.arrows || []); this.drawBadge(this.state.badge);
   }
+  update(patch) { Object.assign(this.state, patch); this.drawMarks(); this.drawArrows(this.state.arrows || []); this.drawBadge(this.state.badge); }
 
   syncPieces() {
     const next = new Map();
@@ -66,7 +71,7 @@ export class Board {
       const same = spare.filter(s => s[1].code === code).sort((a, b) => dist(a[0], sq) - dist(b[0], sq))[0];
       let m;
       if (same) { spare.splice(spare.indexOf(same), 1); m = same[1]; }
-      else { const el = document.createElement('div'); el.className = 'man'; el.innerHTML = piece(code[0], code[1]); this.men.append(el); m = { code, el }; this.place(el, sq); }
+      else { const el = document.createElement('div'); el.className = `man ${code[0]}`; el.innerHTML = piece(code[0], code[1]); this.men.append(el); m = { code, el }; this.place(el, sq); }
       kept.set(sq, m); this.place(m.el, sq);
     }
     for (const [, m] of spare) m.el.remove();
@@ -75,15 +80,17 @@ export class Board {
 
   drawMarks() {
     const out = [], add = (sq, cls) => { const [x, y] = this.xy(sq); out.push(`<i class="${cls}" style="left:${x * 12.5}%;top:${y * 12.5}%"></i>`); };
-    const { last, badge } = this.state;
+    const { last, badge, marks = [], stars = [] } = this.state;
     if (last) for (const sq of last) add(sq, badge ? `last l-${badge.label}` : 'last');
     if (this.chess.inCheck()) { const k = this.chess.findPiece({ type: 'k', color: this.chess.turn() })[0]; if (k) add(k, 'check'); }
+    for (const [sq, kind] of marks) add(sq, `hl hl-${kind || 'v'}`);
     if (this.sel) {
       add(this.sel, 'sel');
       if (this.dots()) for (const m of this.legal(this.sel)) add(m.to, m.captured ? 'ring' : 'dot');
     }
     if (this.kbd) add(this.cursor, 'cursor');
     this.marks.innerHTML = out.join('');
+    this.goals.innerHTML = stars.map(sq => { const [x, y] = this.xy(sq); return `<i style="left:${x * 12.5}%;top:${y * 12.5}%">${STAR}</i>`; }).join('');
   }
   drawBadge(b) {
     this.badge.hidden = !b; if (!b) return;
@@ -114,6 +121,7 @@ export class Board {
     if (!this.promo.hidden) { this.promo.hidden = true; return; }
     this.kbd = false;
     const { sq } = this.hit(e);
+    if (this.state.tap) { if (sq) this.onTap?.(sq); return; }
     if (this.sel && sq !== this.sel && this.tryMove(this.sel, sq, true)) return;
     if (this.mine(sq)) {
       this.drag = { sq, id: e.pointerId, x: e.clientX, y: e.clientY, was: this.sel === sq, on: false, touch: e.pointerType === 'touch' };
@@ -153,7 +161,7 @@ export class Board {
   }
   askPromotion(m) {
     const [x, y] = this.xy(m.to);
-    this.promo.innerHTML = ['q', 'n', 'r', 'b'].map(t => `<button type="button" data-t="${t}" aria-label="Promote to ${NAMES[t]}">${piece(m.color, t)}</button>`).join('');
+    this.promo.innerHTML = ['q', 'n', 'r', 'b'].map(t => `<button type="button" data-t="${t}" aria-label="${L('Promote to', 'Coronar')} ${pieceName(t)}">${piece(m.color, t)}</button>`).join('');
     this.promo.style.cssText = `left:${x * 12.5}%;${y === 0 ? 'top:0' : 'bottom:0'}`;
     this.promo.hidden = false;
     this.promo.onclick = e => { const t = e.target.closest('button')?.dataset.t; if (!t) return; this.promo.hidden = true; this.onMove?.({ from: m.from, to: m.to, promotion: t }); };
@@ -161,14 +169,15 @@ export class Board {
   }
   key(e) {
     const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-    if (e.target.closest('.promo') || !this.state.movable) return;
+    if (e.target.closest('.promo') || !(this.state.movable || this.state.tap)) return;
     if (d) {
       e.preventDefault(); e.stopPropagation(); this.kbd = true;
       const [x, y] = this.xy(this.cursor); this.cursor = this.sqAt(x + d[0], y + d[1]) || this.cursor;
       const p = this.chess.get(this.cursor);
-      this.sr.textContent = this.cursor + (p ? `, ${p.color === 'w' ? 'white' : 'black'} ${NAMES[p.type]}` : ', empty');
+      this.sr.textContent = this.cursor + (p ? `, ${pieceName(p.type)} ${p.color === 'w' ? L('white', 'blanco') : L('black', 'negro')}` : L(', empty', ', vacía'));
     } else if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault(); this.kbd = true;
+      if (this.state.tap) return this.onTap?.(this.cursor);
       if (this.sel && this.sel !== this.cursor && this.tryMove(this.sel, this.cursor, true)) return;
       this.sel = this.mine(this.cursor) && this.sel !== this.cursor ? this.cursor : null;
     } else if (e.key === 'Escape') { this.sel = null; this.promo.hidden = true; } else return;

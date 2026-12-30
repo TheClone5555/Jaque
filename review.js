@@ -1,20 +1,21 @@
 // Game review: turns engine scores into move labels, accuracy, an estimated level,
 // phase scores, key moments and coach comments. No UI in here.
 import { Chess } from './chess.js';
-import { coach, exchange, VAL } from './coach.js';
+import { exchange, VAL } from './coach.js';
 
 export const LABELS = {
-  brilliant:  { name: 'Brilliant',  mark: '!!', good: true },
-  great:      { name: 'Great',      mark: '!',  good: true },
-  best:       { name: 'Best',       mark: '★',  good: true },
-  excellent:  { name: 'Excellent',  mark: '✓',  good: true },
-  good:       { name: 'Good',       mark: '•',  good: true },
-  book:       { name: 'Book',       mark: 'B',  good: true },
-  forced:     { name: 'Forced',     mark: '→',  good: true },
-  inaccuracy: { name: 'Inaccuracy', mark: '?!', good: false },
-  mistake:    { name: 'Mistake',    mark: '?',  good: false },
-  miss:       { name: 'Miss',       mark: '×',  good: false },
-  blunder:    { name: 'Blunder',    mark: '??', good: false },
+  // name: [English, Spanish]; says: how the coach announces it after the move's name.
+  brilliant:  { name: ['Brilliant', 'Brillante'],     says: ['is brilliant', 'es brillante'],            mark: '!!', good: true },
+  great:      { name: ['Great', 'Genial'],            says: ['is a great move', 'es una gran jugada'],   mark: '!',  good: true },
+  best:       { name: ['Best', 'Mejor'],              says: ['is the best move', 'es la mejor jugada'],  mark: '★',  good: true },
+  excellent:  { name: ['Excellent', 'Excelente'],     says: ['is excellent', 'es excelente'],            mark: '✓',  good: true },
+  good:       { name: ['Good', 'Buena'],              says: ['is a good move', 'es una buena jugada'],   mark: '•',  good: true },
+  book:       { name: ['Book', 'De libro'],           says: ['is a book move', 'es de libro'],           mark: 'B',  good: true },
+  forced:     { name: ['Forced', 'Forzada'],          says: ['is forced', 'es forzada'],                 mark: '→',  good: true },
+  inaccuracy: { name: ['Inaccuracy', 'Imprecisión'],  says: ['is an inaccuracy', 'es una imprecisión'],  mark: '?!', good: false },
+  mistake:    { name: ['Mistake', 'Error'],           says: ['is a mistake', 'es un error'],             mark: '?',  good: false },
+  miss:       { name: ['Miss', 'Oportunidad perdida'], says: ['is a miss', 'deja pasar la oportunidad'], mark: '×',  good: false },
+  blunder:    { name: ['Blunder', 'Error grave'],     says: ['is a blunder', 'es un error grave'],       mark: '??', good: false },
 };
 
 // Winning chances (0-1) from an engine score; Lichess's published curve.
@@ -116,7 +117,7 @@ export function levelFrom(acc, moves) {
 
 // ---- The whole review ----------------------------------------------------------------
 // sans: the game's moves. onPly(ply, done, total) fires as each move is judged.
-export async function reviewGame({ sans, startFen, engine, book, depth = 14, you = null, onPly, cancelled }) {
+export async function reviewGame({ sans, startFen, engine, book, depth = 14, onPly, cancelled }) {
   const game = startFen ? new Chess(startFen) : new Chess();
   const moves = sans.map(s => game.move(s));
   const evals = [];
@@ -152,7 +153,6 @@ export async function reviewGame({ sans, startFen, engine, book, depth = 14, you
       accuracy: loss === 0 ? 100 : moveAccuracy(chanceBefore, chanceAfter),
     };
     p.label = label(p, prev);
-    p.comment = coach(p, prev, you);
     plies.push(p);
     onPly?.(p, i, moves.length);
   }
@@ -179,8 +179,8 @@ function summarize(plies, book, moves) {
 // What gets saved: enough to draw every review screen without the engine.
 const round = x => Math.round(x * 1000) / 1000;
 const slim = p => ({
-  n: p.n, color: p.color, san: p.san, lan: p.move.lan, label: p.label, comment: p.comment, phase: p.phase,
+  n: p.n, color: p.color, san: p.san, lan: p.move.lan, label: p.label, phase: p.phase,
   cp: p.color === 'w' ? p.after.cp : p.after.cp == null ? null : -p.after.cp,
   mate: p.after.delivered ? 0 : p.after.mate == null ? null : p.color === 'w' ? p.after.mate : -p.after.mate,
-  white: round(p.white), loss: round(p.loss), acc: Math.round(p.accuracy), best: p.best, line: p.bestLine, reply: p.reply.slice(0, 6),
-});
+  white: round(p.white), loss: round(p.loss), acc: Math.round(p.accuracy), best: p.best, line: p.bestLine, reply: p.reply, ...(p.second && { sec: round(chance(p.second)) }),
+}); // comments are written when they are shown (coach.js), so they follow the language
